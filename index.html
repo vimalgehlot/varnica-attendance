@@ -193,15 +193,21 @@ body{font-family:"DM Sans",sans-serif;background:var(--blush);color:var(--text);
 .mtx-clock:hover{opacity:1;}
 .mtx-cancel{position:absolute;bottom:0px;right:2px;font-size:8px;opacity:.35;cursor:pointer;z-index:2;line-height:1;}
 .mtx-cancel:hover{opacity:1;}
+.mtx-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 0;}
+.mtx-tools .btn{width:auto;padding:8px 14px;font-size:12px;margin:0;}
+.mtx-fit-l{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px;cursor:pointer;}
+.mtx-hcol{background:#f0dcb4!important;color:#5a3d12!important;}
+.mtx tbody tr:hover>td{box-shadow:inset 0 1px 0 rgba(184,149,90,.9),inset 0 -1px 0 rgba(184,149,90,.9);}
+.mtx tbody tr:hover>td.mtx-name{background:#f6e7c8!important;}
 .mtx-flag{position:absolute;top:1px;left:2px;font-size:8px;font-weight:700;color:#C47A20;line-height:1;z-index:2;pointer-events:none;}
 .mtx-dot{position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--brand-deep);z-index:1;}
 .man-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--brand-deep);vertical-align:super;margin-left:2px;}
 .mtx-wrap{overflow:auto;max-height:70vh;border:1px solid var(--blush3);border-radius:10px;background:var(--surface);}
 .mtx{border-collapse:separate;border-spacing:0;font-size:11px;}
 .mtx th,.mtx td{padding:0;border-bottom:1px solid var(--blush2);border-right:1px solid var(--blush2);}
-.mtx thead th{position:sticky;top:0;z-index:3;background:var(--blush2);color:var(--text2);font-size:9.5px;font-weight:700;padding:5px 3px;text-align:center;min-width:48px;white-space:nowrap;}
-.mtx th.mtx-name{position:sticky;left:0;z-index:4;background:var(--blush2);text-align:left;padding:5px 8px;min-width:118px;max-width:118px;}
-.mtx td.mtx-name{position:sticky;left:0;z-index:2;background:var(--surface);font-weight:600;font-size:11.5px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:118px;}
+.mtx thead th{position:sticky;top:0;z-index:5;background:var(--blush2);color:var(--text2);font-size:9.5px;font-weight:700;padding:5px 3px;text-align:center;min-width:48px;white-space:nowrap;}
+.mtx th.mtx-name{position:sticky;left:0;z-index:6;background:var(--blush2);text-align:left;padding:5px 8px;min-width:118px;max-width:118px;}
+.mtx td.mtx-name{position:sticky;left:0;z-index:4;background:var(--surface);font-weight:600;font-size:11.5px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:118px;}
 .mtx-sel{width:100%;border:none;background:transparent;font-family:inherit;font-size:11px;font-weight:700;text-align:center;padding:6px 1px;cursor:pointer;-webkit-appearance:none;appearance:none;color:inherit;}
 .mtx-sel:focus{outline:2px solid var(--brand);outline-offset:-2px;}
 .mtx-off{text-align:center;color:var(--text3);font-size:11px;padding:6px 1px;}
@@ -287,8 +293,12 @@ body{font-family:"DM Sans",sans-serif;background:var(--blush);color:var(--text);
   #tabManual>.card>.ig-row .ig{margin:0;}
   #tabManual>.card>.btn{width:auto!important;padding:10px 22px;margin:0;}
   #tabManual .mtx-wrap{max-height:calc(100vh - 230px);overflow:auto;}
-  #tabManual .mtx{width:100%;table-layout:fixed;}
-  #tabManual .mtx thead th{min-width:0;padding:4px 1px;}
+  #tabManual>.card>.ig.mtx-filter{flex:0 0 230px;margin:0;}
+  #tabManual>.card>.mtx-tools{flex:0 0 auto;margin:0;}
+  #tabManual .mtx{width:auto;table-layout:fixed;}
+  #tabManual .mtx-wrap.mtx-fit .mtx{width:100%;}
+  #tabManual .mtx-wrap.mtx-fit .mtx thead th:not(.mtx-name){width:auto;min-width:0;}
+  #tabManual .mtx thead th{width:46px;min-width:46px;padding:4px 1px;}
   #tabManual .mtx th.mtx-name,#tabManual .mtx td.mtx-name{width:150px;min-width:150px;max-width:150px;}
   #tabManual .mtx td.mtx-name{padding:2px 8px;}
   #tabManual .mtx-sel{padding:3px 1px;}
@@ -693,7 +703,13 @@ body{-webkit-font-smoothing:antialiased;font-weight:500;}
         <div class="ig"><label class="il">From</label><input type="date" class="if" id="mtxFrom"></div>
         <div class="ig"><label class="il">To</label><input type="date" class="if" id="mtxTo"></div>
       </div>
+      <div class="ig mtx-filter"><label class="il">Find staff</label><input type="search" class="if" id="mtxFilter" placeholder="Type a staff name" autocomplete="off" oninput="renderEditMatrix()"></div>
       <button class="btn btn-outline" onclick="loadMatrixFresh()" style="width:100%">📊 Load Matrix</button>
+      <div class="mtx-tools">
+        <button class="btn btn-outline mtx-nav" onclick="mtxScroll(-1)" title="Move days to the left">◀ Earlier days</button>
+        <button class="btn btn-outline mtx-nav" onclick="mtxScroll(1)" title="Move days to the right">Later days ▶</button>
+        <label class="mtx-fit-l"><input type="checkbox" id="mtxFit" onchange="renderEditMatrix()"> Stretch days to fill the screen</label>
+      </div>
       <div id="mtxLegend" style="margin-top:11px"></div>
       <div id="editMatrixOut" style="margin-top:8px"></div>
     </div>
@@ -3730,8 +3746,11 @@ function renderEditMatrix(){
   const from=document.getElementById('mtxFrom').value,to=document.getElementById('mtxTo').value;
   if(!from||!to){out.innerHTML='<div style="color:var(--red);font-size:12.5px">Please choose both dates.</div>';return;}
   if(from>to){out.innerHTML='<div style="color:var(--red);font-size:12.5px">"From" must be before "To".</div>';return;}
-  const staff=getStaff();
-  if(!staff.length){out.innerHTML='<div style="color:var(--text3);font-size:12.5px">No staff added yet.</div>';return;}
+  const allStaff=getStaff();
+  const fq=((document.getElementById('mtxFilter')||{}).value||'').trim().toLowerCase();
+  const staff=fq?allStaff.filter(x=>(x.name||'').toLowerCase().indexOf(fq)>=0):allStaff;
+  if(!allStaff.length){out.innerHTML='<div style="color:var(--text3);font-size:12.5px">No staff added yet.</div>';return;}
+  if(!staff.length){out.innerHTML='<div style="color:var(--text3);font-size:12.5px">No staff name matches "'+escHtml(fq)+'".</div>';return;}
   const dates=getDatesInRange(from,to);
   // Guard: too many dropdowns will make an older tablet crawl
   if(staff.length*dates.length>900){
@@ -3777,8 +3796,22 @@ function renderEditMatrix(){
     }).join('');
     return '<tr><td class="mtx-name" title="'+escHtml(s.name)+'">'+escHtml(s.name)+'</td>'+cells+'</tr>';
   }).join('');
-  out.innerHTML='<div class="mtx-wrap"><table class="mtx"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+
+  const fit=!!(document.getElementById('mtxFit')||{}).checked;
+  out.innerHTML='<div class="mtx-wrap'+(fit?' mtx-fit':'')+'"><table class="mtx"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+
     '<div style="font-size:10.5px;color:var(--text3);margin-top:7px">Tip: pick a status from any cell — it saves at once. Tap ⏱ to edit punch times, or 🚫 to instantly cancel a wrong punch (clears photo, marks Absent).</div>';
+  // Hovering a cell lights up its date at the top and its staff name on the left
+  const tb=out.querySelector('.mtx');
+  if(tb){
+    const clear=()=>tb.querySelectorAll('th.mtx-hcol').forEach(x=>x.classList.remove('mtx-hcol'));
+    tb.addEventListener('mouseover',e=>{const td=e.target.closest&&e.target.closest('td');if(!td||td.classList.contains('mtx-name'))return;clear();const th=tb.tHead.rows[0].cells[td.cellIndex];if(th)th.classList.add('mtx-hcol');});
+    tb.addEventListener('mouseleave',clear);
+  }
+}
+// Move the days left / right. The staff name column and the date row stay frozen.
+function mtxScroll(dir){
+  const w=document.querySelector('#editMatrixOut .mtx-wrap');if(!w)return;
+  const th=w.querySelector('thead th:nth-child(2)');const cw=th?th.getBoundingClientRect().width:46;
+  w.scrollBy({left:dir*cw*7,behavior:'smooth'});
 }
 let _timeEditCtx=null;
 function cancelPunch(staffId,date){
