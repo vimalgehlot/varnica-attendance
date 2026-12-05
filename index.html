@@ -277,7 +277,21 @@ body{font-family:"DM Sans",sans-serif;background:var(--blush);color:var(--text);
 }
 @media(min-width:900px){
   /* These tabs are forms/lists — a readable centred column suits them better than full width */
-  #tabStaff,#tabManual,#tabAppr,#tabSync{max-width:980px;margin:0 auto;width:100%;}
+  #tabStaff,#tabAppr,#tabSync{max-width:980px;margin:0 auto;width:100%;}
+  /* Manual tab: use the whole screen so every day and every staff fits without scrolling */
+  #tabManual{max-width:none;margin:0;width:100%;padding:10px 14px;}
+  #tabManual>.card{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 12px;padding:12px 16px;margin:0;}
+  #tabManual>.card>.sec-title,#tabManual>.card>p,#tabManual>.card>#mtxLegend,#tabManual>.card>#editMatrixOut{flex:0 0 100%;width:100%;margin-top:0;margin-bottom:0;}
+  #tabManual>.card>p{display:none;}
+  #tabManual>.card>.ig-row{display:flex;gap:10px;flex:0 0 auto;margin:0;}
+  #tabManual>.card>.ig-row .ig{margin:0;}
+  #tabManual>.card>.btn{width:auto!important;padding:10px 22px;margin:0;}
+  #tabManual .mtx-wrap{max-height:calc(100vh - 230px);overflow:auto;}
+  #tabManual .mtx{width:100%;table-layout:fixed;}
+  #tabManual .mtx thead th{min-width:0;padding:4px 1px;}
+  #tabManual .mtx th.mtx-name,#tabManual .mtx td.mtx-name{width:150px;min-width:150px;max-width:150px;}
+  #tabManual .mtx td.mtx-name{padding:2px 8px;}
+  #tabManual .mtx-sel{padding:3px 1px;}
   /* Settings has many independent cards — lay them out in two columns */
   #tabSettings{display:block;column-count:2;column-gap:16px;max-width:1300px;margin:0 auto;width:100%;}
   #tabSettings>.card,#tabSettings>#settingsFullOnly>.card{break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;display:inline-block;width:100%;margin:0 0 14px;}
