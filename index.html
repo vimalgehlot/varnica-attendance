@@ -55,8 +55,8 @@
 // Load jsPDF with fallback CDNs (for Payslip PDF generation)
 (function(){
   const cdns=[
-    'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js',
-    'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
+    'https://unpkg.com/jspdf@4.2.1/dist/jspdf.umd.min.js',
+    'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
   ];
   let i=0;
@@ -1235,30 +1235,89 @@ async function uploadPunchPhoto(staffId,dateKey,inout,photoData){
     return res.ok;
   }catch(e){console.warn('Punch photo upload failed:',e);return false;}
 }
-// After successful record save, fire-and-forget upload; mark record when server confirms
-function backgroundUploadPhoto(staff,dateKey,inout,photoData,attempt){
-  if(!photoData)return;
-  attempt=attempt||1;
-  uploadPunchPhoto(staff.id,dateKey,inout,photoData).then(ok=>{
-    if(!ok){
-      // A weak connection used to lose the photo for good — try again (2s, 8s).
-      if(attempt<3)setTimeout(()=>backgroundUploadPhoto(staff,dateKey,inout,photoData,attempt+1),attempt===1?2000:8000);
-      return;
-    }
-    const att=getAtt();
-    const r=att.find(a=>a.staffId===staff.id&&a.date===dateKey);
-    if(!r)return;
-    const flagKey=inout==='in'?'hasInPhoto':'hasOutPhoto';
-    if(!r[flagKey]){
-      r[flagKey]=true;
-      if(setAtt(att)){
-        // The record was pushed to the server BEFORE the upload finished, so the
-        // server copy has no photo flag and other devices (admin PC) hide the
-        // camera icon. Push it again now that the flag is true.
-        try{syncRecord(r);}catch(e){}
-      }
-    }
+// ── Durable photo queue ─────────────────────────────────────────────
+// A punch record is saved safely on the phone and sent to the server later, but the
+// photo used to be kept only in memory. If the network was weak, or the app was
+// closed/locked right after the punch, the photo was lost for good and the admin
+// later saw "Photo not found on the server". Now every photo is first saved in the
+// phone's IndexedDB and stays there until the server confirms it. It is retried
+// every 20 seconds, when the network returns, and when the app is opened again.
+const PQ_DB='vj_photoq',PQ_STORE='q',PQ_MAX_AGE=3*86400000;
+let _pqDb=null;
+function pqOpen(){
+  if(_pqDb)return Promise.resolve(_pqDb);
+  return new Promise(res=>{
+    try{
+      const rq=indexedDB.open(PQ_DB,1);
+      rq.onupgradeneeded=()=>{rq.result.createObjectStore(PQ_STORE,{keyPath:'key'});};
+      rq.onsuccess=()=>{_pqDb=rq.result;res(_pqDb);};
+      rq.onerror=()=>res(null);
+    }catch(e){res(null);}
   });
+}
+async function pqRun(mode,fn){
+  const db=await pqOpen();if(!db)return null;
+  return new Promise(res=>{
+    try{
+      const tx=db.transaction(PQ_STORE,mode),st=tx.objectStore(PQ_STORE);
+      const rq=fn(st);
+      tx.oncomplete=()=>res(rq&&rq.result!==undefined?rq.result:true);
+      tx.onerror=tx.onabort=()=>res(null);
+    }catch(e){res(null);}
+  });
+}
+const pqKey=(sid,d,io)=>d+'_'+sid+'_'+io;
+const pqPut=item=>pqRun('readwrite',st=>st.put(item));
+const pqDel=key=>pqRun('readwrite',st=>st.delete(key));
+const pqAll=async()=>(await pqRun('readonly',st=>st.getAll()))||[];
+function markPhotoFlag(staffId,dateKey,inout){
+  const att=getAtt();
+  const r=att.find(a=>a.staffId===staffId&&a.date===dateKey);
+  if(!r)return;
+  const flagKey=inout==='in'?'hasInPhoto':'hasOutPhoto';
+  if(!r[flagKey]){
+    r[flagKey]=true;
+    if(setAtt(att)){
+      // The record was pushed to the server BEFORE the upload finished, so the
+      // server copy has no photo flag and other devices (admin PC) hide the
+      // camera icon. Push it again now that the flag is true.
+      try{syncRecord(r);}catch(e){}
+    }
+  }
+}
+// Save the photo on the phone first, then try to upload it.
+async function backgroundUploadPhoto(staff,dateKey,inout,photoData){
+  if(!photoData)return;
+  const item={key:pqKey(staff.id,dateKey,inout),staffId:staff.id,dateKey,inout,photo:photoData,ts:Date.now()};
+  await pqPut(item);
+  pqSendOne(item);
+  // quick retries for a short network drop; the queue covers everything longer
+  setTimeout(()=>{pqFlush();},2000);
+  setTimeout(()=>{pqFlush();},8000);
+}
+async function pqSendOne(item){
+  const ok=await uploadPunchPhoto(item.staffId,item.dateKey,item.inout,item.photo);
+  if(!ok)return false;
+  await pqDel(item.key);
+  markPhotoFlag(item.staffId,item.dateKey,item.inout);
+  return true;
+}
+let _pqBusy=false;
+async function pqFlush(){
+  if(_pqBusy||!navigator.onLine)return;
+  _pqBusy=true;
+  try{
+    const items=await pqAll();
+    const att=getAtt();
+    for(const it of items){
+      // Drop very old items, and photos whose punch was deleted meanwhile.
+      const rec=att.find(a=>a.staffId===it.staffId&&a.date===it.dateKey);
+      const stillThere=rec&&(it.inout==='in'?rec.inTime:rec.outTime);
+      if(Date.now()-it.ts>PQ_MAX_AGE||!stillThere){await pqDel(it.key);continue;}
+      await pqSendOne(it);
+    }
+  }catch(e){}
+  _pqBusy=false;
 }
 
 // ══════════════════════════════════════════════
@@ -1618,6 +1677,7 @@ async function init(){
   prunePunchPhotos();
   prunePendingPhotos();
   reviewSync();setInterval(reviewSync,20000);
+  pqFlush();setInterval(pqFlush,20000);window.addEventListener('online',pqFlush);
   pullFaceLearn().then(pushFaceLearnQ);setInterval(()=>{pullFaceLearn().then(pushFaceLearnQ);},30*60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reviewSync();});
   window.addEventListener('online',reviewSync);
