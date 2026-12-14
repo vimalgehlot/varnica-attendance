@@ -1616,31 +1616,36 @@ async function checkLicense(){
     console.log('License URL not configured — dev mode');
     return true;
   }
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
-  try{
-    const res = await fetch(LICENSE_URL+'?tool='+TOOL_ID+'&t='+Date.now(), {
-      method:'GET', signal: controller.signal
-    });
-    clearTimeout(timeout);
-    const data = await res.json();
-    if(data.status && data.status.toLowerCase()==='active'){
-      DB.set('licenseCache',{status:'ACTIVE',expiry:String(data.expiry),checked:Date.now()});
-      return true;
-    } else {
-      showExpired(data.message||'License expired');
-      return false;
-    }
-  }catch(e){
-    clearTimeout(timeout);
-    const cached=DB.get('licenseCache');
-    if(cached&&cached.status==='ACTIVE'){
-      const hoursSince=(Date.now()-cached.checked)/3600000;
-      if(hoursSince<24) return true;
-    }
-    console.log('License check failed (offline?) — allowing with warning');
+  // Fast path: if the licence was confirmed ACTIVE in the last 6 hours, open the app
+  // at once and re-check quietly in the background. A slow or blocked Google
+  // connection on mobile data can no longer keep the app on "Checking license...".
+  const cached=DB.get('licenseCache');
+  if(cached&&cached.status==='ACTIVE'&&(Date.now()-cached.checked)<6*3600000){
+    licenseFetch().then(r=>{if(r&&r.expired)showExpired(r.message);}).catch(()=>{});
     return true;
   }
+  const r=await licenseFetch().catch(()=>null);
+  if(r&&r.expired){showExpired(r.message);return false;}
+  if(r&&r.active)return true;
+  // Check failed (offline / slow): same rule as before — allow, with the old cache if any.
+  console.log('License check failed (offline?) — allowing');
+  return true;
+}
+// One licence request. The 8-second limit now covers the WHOLE request, including
+// reading the reply (before, it stopped counting once the first bytes arrived, so a
+// stalled reply could hang the app forever on "Checking license...").
+async function licenseFetch(){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),8000);
+  try{
+    const res=await fetch(LICENSE_URL+'?tool='+TOOL_ID+'&t='+Date.now(),{method:'GET',signal:controller.signal});
+    const data=await res.json();
+    if(data.status&&String(data.status).toLowerCase()==='active'){
+      DB.set('licenseCache',{status:'ACTIVE',expiry:String(data.expiry),checked:Date.now()});
+      return {active:true};
+    }
+    return {expired:true,message:data.message||'License expired'};
+  }finally{clearTimeout(timer);}
 }
 
 function showExpired(msg){
@@ -2946,7 +2951,7 @@ function openAddStaff(){
   document.getElementById('sSalary').value='';document.getElementById('sSalaryBasis').value='monthly';document.getElementById('sPortalPin').value='';document.getElementById('sPF').value='1';document.getElementById('sESI').value='1';document.getElementById('sDob').value='';
   document.getElementById('sJoin').value=toKey(new Date());
   document.getElementById('staffModalTitle').textContent='➕ Add Staff';
-  regPhotos=[];document.getElementById('photoThumbs').innerHTML='';document.getElementById('capNum').textContent='0';document.getElementById('capInfo').textContent='';
+  regPhotos=[];_regDescCache.clear();document.getElementById('photoThumbs').innerHTML='';document.getElementById('capNum').textContent='0';document.getElementById('capInfo').textContent='';
   setRegLock(false,null,false);openModal('staffModal');startRegCam();
 }
 function reRegFace(id){
@@ -2956,7 +2961,7 @@ function reRegFace(id){
   document.getElementById('sSalary').value=s.salary||'';document.getElementById('sSalaryBasis').value=s.salaryBasis||'monthly';document.getElementById('sPortalPin').value=s.portalPin||'';document.getElementById('sPF').value=s.pf===0?'0':'1';document.getElementById('sESI').value=s.esi===0?'0':'1';document.getElementById('sDob').value=s.dob||'';
   document.getElementById('sJoin').value=s.joinDate||'';
   document.getElementById('staffModalTitle').textContent='✏️ Edit Staff — '+s.name;
-  regPhotos=[];document.getElementById('photoThumbs').innerHTML='';document.getElementById('capNum').textContent='0';document.getElementById('capInfo').textContent='';
+  regPhotos=[];_regDescCache.clear();document.getElementById('photoThumbs').innerHTML='';document.getElementById('capNum').textContent='0';document.getElementById('capInfo').textContent='';
   setRegLock(true,s,true);openModal('staffModal');
 }
 // ── Camera lock + face photo gallery (Edit Staff) ──
@@ -3040,17 +3045,50 @@ function renderFaceGallery(s){
   h+='<div class="fg-note">Tap any photo to open it larger. The "uses now" list updates by itself as the tool learns newer clear photos and drops the oldest.</div>';
   el.innerHTML=h;
 }
+// Face finder for registration. Tries the normal setting first, then bigger input sizes and a
+// lower score limit, so a dim, backlit or slightly small face is still found.
+const _regDescCache=new Map();   // photo -> face data, so Save Staff does not search again
+async function findFaceDescriptor(src){
+  const img=(src instanceof HTMLCanvasElement)?src:await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});
+  if(!img)return null;
+  const tries=[[320,0.5],[416,0.4],[512,0.3],[608,0.25]];
+  for(const [size,score] of tries){
+    try{
+      const d=await faceapi.detectSingleFace(img,new faceapi.TinyFaceDetectorOptions({inputSize:size,scoreThreshold:score})).withFaceLandmarks().withFaceDescriptor();
+      if(d)return Array.from(d.descriptor).map(v=>Math.round(v*10000)/10000);
+    }catch(e){}
+  }
+  return null;
+}
+let _capBusy=false;
 async function capturePhoto(){
   if(!_regUnlocked){showToast('First tap "Change face photos"');return;}
   if(regPhotos.length>=5){showToast('Max 5 photos');return;}
+  if(_capBusy)return;
   const v=document.getElementById('regVideo'),c=document.getElementById('regCanvas');
-  c.width=v.videoWidth;c.height=v.videoHeight;
-  const ctx=c.getContext('2d');ctx.save();ctx.scale(-1,1);ctx.drawImage(v,-c.width,0);ctx.restore();
-  const data=c.toDataURL('image/jpeg',0.8);regPhotos.push(data);
-  const img=document.createElement('img');img.className='photo-thumb';img.src=data;
-  document.getElementById('photoThumbs').appendChild(img);
-  document.getElementById('capNum').textContent=regPhotos.length;
-  document.getElementById('capInfo').textContent=regPhotos.length+'/5 '+(regPhotos.length>=3?'✅ Ready':'— capture more for accuracy');
+  if(!v.videoWidth){showToast('Camera is not ready yet');return;}
+  _capBusy=true;
+  try{
+    c.width=v.videoWidth;c.height=v.videoHeight;
+    const ctx=c.getContext('2d');ctx.save();ctx.scale(-1,1);ctx.drawImage(v,-c.width,0);ctx.restore();
+    const data=c.toDataURL('image/jpeg',0.8);
+    // Check the face NOW, so a photo without a clear face is never added.
+    if(typeof faceapi!=='undefined'&&faceLoaded){
+      document.getElementById('capInfo').textContent='Checking the face...';
+      const desc=await findFaceDescriptor(c);
+      if(!desc){
+        document.getElementById('capInfo').textContent=regPhotos.length+'/5 — face not found in that photo';
+        showToast('No face found in this photo. Face the camera with light on your face, then capture again.',4000);
+        return;
+      }
+      _regDescCache.set(data,desc);
+    }
+    regPhotos.push(data);
+    const img=document.createElement('img');img.className='photo-thumb';img.src=data;
+    document.getElementById('photoThumbs').appendChild(img);
+    document.getElementById('capNum').textContent=regPhotos.length;
+    document.getElementById('capInfo').textContent=regPhotos.length+'/5 '+(regPhotos.length>=3?'✅ Ready':'— capture more for accuracy');
+  }finally{_capBusy=false;}
 }
 let _staffSaving=false;
 async function saveStaff(){
@@ -3083,12 +3121,11 @@ async function saveStaff(){
   try{
     const descs=[];
     for(const p of regPhotos){
-      const img=new Image();img.src=p;await new Promise(r=>{img.onload=r;});
-      const d=await faceapi.detectSingleFace(img,new faceapi.TinyFaceDetectorOptions({inputSize:320})).withFaceLandmarks().withFaceDescriptor();
-      // Round to 4 decimals — 62% smaller, and 884x within the 0.5 match threshold (verified safe)
-      if(d)descs.push(Array.from(d.descriptor).map(v=>Math.round(v*10000)/10000));
+      // Face data is already found at capture time; search again only if it is missing.
+      const d=_regDescCache.get(p)||await findFaceDescriptor(p);
+      if(d)descs.push(d);
     }
-    if(!descs.length){showToast('No face detected. Better lighting needed.');return;}
+    if(!descs.length){showToast('No face found in these photos. Tap "Change face photos", then capture again with light on the face.',5000);return;}
     const staff=getStaff();
     // Compress photo before storing (240x240 max, JPEG q=0.75) — prevents quota-exceeded
     const smallPhoto=await compressPhoto(regPhotos[0],240,0.75);
