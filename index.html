@@ -8,6 +8,16 @@
 <meta name="apple-mobile-web-app-title" content="VJ Attendance">
 <meta name="theme-color" content="#B8955A">
 <title>Varnica Jewels — Staff Attendance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<!-- Fonts load in the background. A blocking @import used to stop the whole app from
+     starting ("Checking license..." forever) when the font server was slow on a phone. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" media="print" onload="this.media='all'">
+<script>
+// If anything goes wrong while the app is starting, show it on the loading screen
+// instead of staying silent.
+window.addEventListener("error",function(e){try{var ls=document.getElementById("loadingScreen"),m=document.getElementById("loadingMsg");if(ls&&m&&ls.style.display!=="none"){m.textContent="Start error: "+(e.message||"unknown")+" (line "+(e.lineno||"?")+")";m.style.color="#c0392b";}}catch(x){}});
+window.addEventListener("unhandledrejection",function(e){try{var ls=document.getElementById("loadingScreen"),m=document.getElementById("loadingMsg");if(ls&&m&&ls.style.display!=="none"){m.textContent="Start error: "+((e.reason&&e.reason.message)||e.reason||"unknown");m.style.color="#c0392b";}}catch(x){}});
+</script>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="att_icon_192.png">
 <script>
@@ -55,8 +65,8 @@
 // Load jsPDF with fallback CDNs (for Payslip PDF generation)
 (function(){
   const cdns=[
-    'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js',
-    'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
+    'https://unpkg.com/jspdf@4.2.1/dist/jspdf.umd.min.js',
+    'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
   ];
   let i=0;
@@ -92,7 +102,6 @@
 })();
 </script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap');
 :root{
   --brand:#B8955A;--brand-light:#D4B483;--brand-dark:#8B6A35;--brand-deep:#5C4220;
   --blush:#F8EEE8;--blush2:#F2E4DA;--blush3:#E8D4C8;
@@ -193,14 +202,21 @@ body{font-family:"DM Sans",sans-serif;background:var(--blush);color:var(--text);
 .mtx-clock:hover{opacity:1;}
 .mtx-cancel{position:absolute;bottom:0px;right:2px;font-size:8px;opacity:.35;cursor:pointer;z-index:2;line-height:1;}
 .mtx-cancel:hover{opacity:1;}
+.mtx-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 0;}
+.mtx-tools .btn{width:auto;padding:8px 14px;font-size:12px;margin:0;}
+.mtx-fit-l{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:6px;cursor:pointer;}
+.mtx-hcol{background:#f0dcb4!important;color:#5a3d12!important;}
+.mtx tbody tr:hover>td{box-shadow:inset 0 1px 0 rgba(184,149,90,.9),inset 0 -1px 0 rgba(184,149,90,.9);}
+.mtx tbody tr:hover>td.mtx-name{background:#f6e7c8!important;}
+.mtx-flag{position:absolute;top:1px;left:2px;font-size:8px;font-weight:700;color:#C47A20;line-height:1;z-index:2;pointer-events:none;}
 .mtx-dot{position:absolute;top:2px;right:2px;width:5px;height:5px;border-radius:50%;background:var(--brand-deep);z-index:1;}
 .man-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--brand-deep);vertical-align:super;margin-left:2px;}
 .mtx-wrap{overflow:auto;max-height:70vh;border:1px solid var(--blush3);border-radius:10px;background:var(--surface);}
 .mtx{border-collapse:separate;border-spacing:0;font-size:11px;}
 .mtx th,.mtx td{padding:0;border-bottom:1px solid var(--blush2);border-right:1px solid var(--blush2);}
-.mtx thead th{position:sticky;top:0;z-index:3;background:var(--blush2);color:var(--text2);font-size:9.5px;font-weight:700;padding:5px 3px;text-align:center;min-width:48px;white-space:nowrap;}
-.mtx th.mtx-name{position:sticky;left:0;z-index:4;background:var(--blush2);text-align:left;padding:5px 8px;min-width:118px;max-width:118px;}
-.mtx td.mtx-name{position:sticky;left:0;z-index:2;background:var(--surface);font-weight:600;font-size:11.5px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:118px;}
+.mtx thead th{position:sticky;top:0;z-index:5;background:var(--blush2);color:var(--text2);font-size:9.5px;font-weight:700;padding:5px 3px;text-align:center;min-width:48px;white-space:nowrap;}
+.mtx th.mtx-name{position:sticky;left:0;z-index:6;background:var(--blush2);text-align:left;padding:5px 8px;min-width:118px;max-width:118px;}
+.mtx td.mtx-name{position:sticky;left:0;z-index:4;background:var(--surface);font-weight:600;font-size:11.5px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:118px;}
 .mtx-sel{width:100%;border:none;background:transparent;font-family:inherit;font-size:11px;font-weight:700;text-align:center;padding:6px 1px;cursor:pointer;-webkit-appearance:none;appearance:none;color:inherit;}
 .mtx-sel:focus{outline:2px solid var(--brand);outline-offset:-2px;}
 .mtx-off{text-align:center;color:var(--text3);font-size:11px;padding:6px 1px;}
@@ -276,7 +292,25 @@ body{font-family:"DM Sans",sans-serif;background:var(--blush);color:var(--text);
 }
 @media(min-width:900px){
   /* These tabs are forms/lists — a readable centred column suits them better than full width */
-  #tabStaff,#tabManual,#tabAppr,#tabSync{max-width:980px;margin:0 auto;width:100%;}
+  #tabStaff,#tabAppr,#tabSync{max-width:980px;margin:0 auto;width:100%;}
+  /* Manual tab: use the whole screen so every day and every staff fits without scrolling */
+  #tabManual{max-width:none;margin:0;width:100%;padding:10px 14px;}
+  #tabManual>.card{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 12px;padding:12px 16px;margin:0;}
+  #tabManual>.card>.sec-title,#tabManual>.card>p,#tabManual>.card>#mtxLegend,#tabManual>.card>#editMatrixOut{flex:0 0 100%;width:100%;margin-top:0;margin-bottom:0;}
+  #tabManual>.card>p{display:none;}
+  #tabManual>.card>.ig-row{display:flex;gap:10px;flex:0 0 auto;margin:0;}
+  #tabManual>.card>.ig-row .ig{margin:0;}
+  #tabManual>.card>.btn{width:auto!important;padding:10px 22px;margin:0;}
+  #tabManual .mtx-wrap{max-height:calc(100vh - 230px);overflow:auto;}
+  #tabManual>.card>.ig.mtx-filter{flex:0 0 230px;margin:0;}
+  #tabManual>.card>.mtx-tools{flex:0 0 auto;margin:0;}
+  #tabManual .mtx{width:auto;table-layout:fixed;}
+  #tabManual .mtx-wrap.mtx-fit .mtx{width:100%;}
+  #tabManual .mtx-wrap.mtx-fit .mtx thead th:not(.mtx-name){width:auto;min-width:0;}
+  #tabManual .mtx thead th{width:46px;min-width:46px;padding:4px 1px;}
+  #tabManual .mtx th.mtx-name,#tabManual .mtx td.mtx-name{width:150px;min-width:150px;max-width:150px;}
+  #tabManual .mtx td.mtx-name{padding:2px 8px;}
+  #tabManual .mtx-sel{padding:3px 1px;}
   /* Settings has many independent cards — lay them out in two columns */
   #tabSettings{display:block;column-count:2;column-gap:16px;max-width:1300px;margin:0 auto;width:100%;}
   #tabSettings>.card,#tabSettings>#settingsFullOnly>.card{break-inside:avoid;-webkit-column-break-inside:avoid;page-break-inside:avoid;display:inline-block;width:100%;margin:0 0 14px;}
@@ -678,7 +712,13 @@ body{-webkit-font-smoothing:antialiased;font-weight:500;}
         <div class="ig"><label class="il">From</label><input type="date" class="if" id="mtxFrom"></div>
         <div class="ig"><label class="il">To</label><input type="date" class="if" id="mtxTo"></div>
       </div>
+      <div class="ig mtx-filter"><label class="il">Find staff</label><input type="search" class="if" id="mtxFilter" placeholder="Type a staff name" autocomplete="off" oninput="renderEditMatrix()"></div>
       <button class="btn btn-outline" onclick="loadMatrixFresh()" style="width:100%">📊 Load Matrix</button>
+      <div class="mtx-tools">
+        <button class="btn btn-outline mtx-nav" onclick="mtxScroll(-1)" title="Move days to the left">◀ Earlier days</button>
+        <button class="btn btn-outline mtx-nav" onclick="mtxScroll(1)" title="Move days to the right">Later days ▶</button>
+        <label class="mtx-fit-l"><input type="checkbox" id="mtxFit" onchange="renderEditMatrix()"> Stretch days to fill the screen</label>
+      </div>
       <div id="mtxLegend" style="margin-top:11px"></div>
       <div id="editMatrixOut" style="margin-top:8px"></div>
     </div>
@@ -1204,30 +1244,89 @@ async function uploadPunchPhoto(staffId,dateKey,inout,photoData){
     return res.ok;
   }catch(e){console.warn('Punch photo upload failed:',e);return false;}
 }
-// After successful record save, fire-and-forget upload; mark record when server confirms
-function backgroundUploadPhoto(staff,dateKey,inout,photoData,attempt){
-  if(!photoData)return;
-  attempt=attempt||1;
-  uploadPunchPhoto(staff.id,dateKey,inout,photoData).then(ok=>{
-    if(!ok){
-      // A weak connection used to lose the photo for good — try again (2s, 8s).
-      if(attempt<3)setTimeout(()=>backgroundUploadPhoto(staff,dateKey,inout,photoData,attempt+1),attempt===1?2000:8000);
-      return;
-    }
-    const att=getAtt();
-    const r=att.find(a=>a.staffId===staff.id&&a.date===dateKey);
-    if(!r)return;
-    const flagKey=inout==='in'?'hasInPhoto':'hasOutPhoto';
-    if(!r[flagKey]){
-      r[flagKey]=true;
-      if(setAtt(att)){
-        // The record was pushed to the server BEFORE the upload finished, so the
-        // server copy has no photo flag and other devices (admin PC) hide the
-        // camera icon. Push it again now that the flag is true.
-        try{syncRecord(r);}catch(e){}
-      }
-    }
+// ── Durable photo queue ─────────────────────────────────────────────
+// A punch record is saved safely on the phone and sent to the server later, but the
+// photo used to be kept only in memory. If the network was weak, or the app was
+// closed/locked right after the punch, the photo was lost for good and the admin
+// later saw "Photo not found on the server". Now every photo is first saved in the
+// phone's IndexedDB and stays there until the server confirms it. It is retried
+// every 20 seconds, when the network returns, and when the app is opened again.
+const PQ_DB='vj_photoq',PQ_STORE='q',PQ_MAX_AGE=3*86400000;
+let _pqDb=null;
+function pqOpen(){
+  if(_pqDb)return Promise.resolve(_pqDb);
+  return new Promise(res=>{
+    try{
+      const rq=indexedDB.open(PQ_DB,1);
+      rq.onupgradeneeded=()=>{rq.result.createObjectStore(PQ_STORE,{keyPath:'key'});};
+      rq.onsuccess=()=>{_pqDb=rq.result;res(_pqDb);};
+      rq.onerror=()=>res(null);
+    }catch(e){res(null);}
   });
+}
+async function pqRun(mode,fn){
+  const db=await pqOpen();if(!db)return null;
+  return new Promise(res=>{
+    try{
+      const tx=db.transaction(PQ_STORE,mode),st=tx.objectStore(PQ_STORE);
+      const rq=fn(st);
+      tx.oncomplete=()=>res(rq&&rq.result!==undefined?rq.result:true);
+      tx.onerror=tx.onabort=()=>res(null);
+    }catch(e){res(null);}
+  });
+}
+const pqKey=(sid,d,io)=>d+'_'+sid+'_'+io;
+const pqPut=item=>pqRun('readwrite',st=>st.put(item));
+const pqDel=key=>pqRun('readwrite',st=>st.delete(key));
+const pqAll=async()=>(await pqRun('readonly',st=>st.getAll()))||[];
+function markPhotoFlag(staffId,dateKey,inout){
+  const att=getAtt();
+  const r=att.find(a=>a.staffId===staffId&&a.date===dateKey);
+  if(!r)return;
+  const flagKey=inout==='in'?'hasInPhoto':'hasOutPhoto';
+  if(!r[flagKey]){
+    r[flagKey]=true;
+    if(setAtt(att)){
+      // The record was pushed to the server BEFORE the upload finished, so the
+      // server copy has no photo flag and other devices (admin PC) hide the
+      // camera icon. Push it again now that the flag is true.
+      try{syncRecord(r);}catch(e){}
+    }
+  }
+}
+// Save the photo on the phone first, then try to upload it.
+async function backgroundUploadPhoto(staff,dateKey,inout,photoData){
+  if(!photoData)return;
+  const item={key:pqKey(staff.id,dateKey,inout),staffId:staff.id,dateKey,inout,photo:photoData,ts:Date.now()};
+  await pqPut(item);
+  pqSendOne(item);
+  // quick retries for a short network drop; the queue covers everything longer
+  setTimeout(()=>{pqFlush();},2000);
+  setTimeout(()=>{pqFlush();},8000);
+}
+async function pqSendOne(item){
+  const ok=await uploadPunchPhoto(item.staffId,item.dateKey,item.inout,item.photo);
+  if(!ok)return false;
+  await pqDel(item.key);
+  markPhotoFlag(item.staffId,item.dateKey,item.inout);
+  return true;
+}
+let _pqBusy=false;
+async function pqFlush(){
+  if(_pqBusy||!navigator.onLine)return;
+  _pqBusy=true;
+  try{
+    const items=await pqAll();
+    const att=getAtt();
+    for(const it of items){
+      // Drop very old items, and photos whose punch was deleted meanwhile.
+      const rec=att.find(a=>a.staffId===it.staffId&&a.date===it.dateKey);
+      const stillThere=rec&&(it.inout==='in'?rec.inTime:rec.outTime);
+      if(Date.now()-it.ts>PQ_MAX_AGE||!stillThere){await pqDel(it.key);continue;}
+      await pqSendOne(it);
+    }
+  }catch(e){}
+  _pqBusy=false;
 }
 
 // ══════════════════════════════════════════════
@@ -1372,8 +1471,10 @@ async function pushStaffNow(){
 }
 async function pullCloudData(){
   try{
-    const res=await fetch('/api/restore?bucket='+TOOL_ID);
-    const json=await res.json();
+    // 12-second limit, so a slow server can never hold the app on the loading screen
+    const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);
+    let json;
+    try{const res=await fetch('/api/restore?bucket='+TOOL_ID,{signal:ac.signal});json=await res.json();}finally{clearTimeout(tm);}
     if(!json.ok||!json.data)return;
     const d=json.data;
     // Staff: merge by updatedAt instead of a blind overwrite — a plain overwrite here was
@@ -1526,31 +1627,36 @@ async function checkLicense(){
     console.log('License URL not configured — dev mode');
     return true;
   }
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
-  try{
-    const res = await fetch(LICENSE_URL+'?tool='+TOOL_ID+'&t='+Date.now(), {
-      method:'GET', signal: controller.signal
-    });
-    clearTimeout(timeout);
-    const data = await res.json();
-    if(data.status && data.status.toLowerCase()==='active'){
-      DB.set('licenseCache',{status:'ACTIVE',expiry:String(data.expiry),checked:Date.now()});
-      return true;
-    } else {
-      showExpired(data.message||'License expired');
-      return false;
-    }
-  }catch(e){
-    clearTimeout(timeout);
-    const cached=DB.get('licenseCache');
-    if(cached&&cached.status==='ACTIVE'){
-      const hoursSince=(Date.now()-cached.checked)/3600000;
-      if(hoursSince<24) return true;
-    }
-    console.log('License check failed (offline?) — allowing with warning');
+  // Fast path: if the licence was confirmed ACTIVE in the last 6 hours, open the app
+  // at once and re-check quietly in the background. A slow or blocked Google
+  // connection on mobile data can no longer keep the app on "Checking license...".
+  const cached=DB.get('licenseCache');
+  if(cached&&cached.status==='ACTIVE'&&(Date.now()-cached.checked)<6*3600000){
+    licenseFetch().then(r=>{if(r&&r.expired)showExpired(r.message);}).catch(()=>{});
     return true;
   }
+  const r=await licenseFetch().catch(()=>null);
+  if(r&&r.expired){showExpired(r.message);return false;}
+  if(r&&r.active)return true;
+  // Check failed (offline / slow): same rule as before — allow, with the old cache if any.
+  console.log('License check failed (offline?) — allowing');
+  return true;
+}
+// One licence request. The 8-second limit now covers the WHOLE request, including
+// reading the reply (before, it stopped counting once the first bytes arrived, so a
+// stalled reply could hang the app forever on "Checking license...").
+async function licenseFetch(){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),8000);
+  try{
+    const res=await fetch(LICENSE_URL+'?tool='+TOOL_ID+'&t='+Date.now(),{method:'GET',signal:controller.signal});
+    const data=await res.json();
+    if(data.status&&String(data.status).toLowerCase()==='active'){
+      DB.set('licenseCache',{status:'ACTIVE',expiry:String(data.expiry),checked:Date.now()});
+      return {active:true};
+    }
+    return {expired:true,message:data.message||'License expired'};
+  }finally{clearTimeout(timer);}
 }
 
 function showExpired(msg){
@@ -1587,6 +1693,7 @@ async function init(){
   prunePunchPhotos();
   prunePendingPhotos();
   reviewSync();setInterval(reviewSync,20000);
+  pqFlush();setInterval(pqFlush,20000);window.addEventListener('online',pqFlush);
   pullFaceLearn().then(pushFaceLearnQ);setInterval(()=>{pullFaceLearn().then(pushFaceLearnQ);},30*60000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reviewSync();});
   window.addEventListener('online',reviewSync);
@@ -2855,7 +2962,7 @@ function openAddStaff(){
   document.getElementById('sSalary').value='';document.getElementById('sSalaryBasis').value='monthly';document.getElementById('sPortalPin').value='';document.getElementById('sPF').value='1';document.getElementById('sESI').value='1';document.getElementById('sDob').value='';
   document.getElementById('sJoin').value=toKey(new Date());
   document.getElementById('staffModalTitle').textContent='➕ Add Staff';
-  regPhotos=[];document.getElementById('photoThumbs').innerHTML='';document.getElementById('capNum').textContent='0';document.getElementById('capInfo').textContent='';
+  regPhotos=[];_regDescCache.clear();document.getElementById('photoThumbs').innerHTML='';document.getElementById('capNum').textContent='0';document.getElementById('capInfo').textContent='';
   setRegLock(false,null,false);openModal('staffModal');startRegCam();
 }
 function reRegFace(id){
@@ -2865,7 +2972,7 @@ function reRegFace(id){
   document.getElementById('sSalary').value=s.salary||'';document.getElementById('sSalaryBasis').value=s.salaryBasis||'monthly';document.getElementById('sPortalPin').value=s.portalPin||'';document.getElementById('sPF').value=s.pf===0?'0':'1';document.getElementById('sESI').value=s.esi===0?'0':'1';document.getElementById('sDob').value=s.dob||'';
   document.getElementById('sJoin').value=s.joinDate||'';
   document.getElementById('staffModalTitle').textContent='✏️ Edit Staff — '+s.name;
-  regPhotos=[];document.getElementById('photoThumbs').innerHTML='';document.getElementById('capNum').textContent='0';document.getElementById('capInfo').textContent='';
+  regPhotos=[];_regDescCache.clear();document.getElementById('photoThumbs').innerHTML='';document.getElementById('capNum').textContent='0';document.getElementById('capInfo').textContent='';
   setRegLock(true,s,true);openModal('staffModal');
 }
 // ── Camera lock + face photo gallery (Edit Staff) ──
@@ -2949,17 +3056,50 @@ function renderFaceGallery(s){
   h+='<div class="fg-note">Tap any photo to open it larger. The "uses now" list updates by itself as the tool learns newer clear photos and drops the oldest.</div>';
   el.innerHTML=h;
 }
+// Face finder for registration. Tries the normal setting first, then bigger input sizes and a
+// lower score limit, so a dim, backlit or slightly small face is still found.
+const _regDescCache=new Map();   // photo -> face data, so Save Staff does not search again
+async function findFaceDescriptor(src){
+  const img=(src instanceof HTMLCanvasElement)?src:await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});
+  if(!img)return null;
+  const tries=[[320,0.5],[416,0.4],[512,0.3],[608,0.25]];
+  for(const [size,score] of tries){
+    try{
+      const d=await faceapi.detectSingleFace(img,new faceapi.TinyFaceDetectorOptions({inputSize:size,scoreThreshold:score})).withFaceLandmarks().withFaceDescriptor();
+      if(d)return Array.from(d.descriptor).map(v=>Math.round(v*10000)/10000);
+    }catch(e){}
+  }
+  return null;
+}
+let _capBusy=false;
 async function capturePhoto(){
   if(!_regUnlocked){showToast('First tap "Change face photos"');return;}
   if(regPhotos.length>=5){showToast('Max 5 photos');return;}
+  if(_capBusy)return;
   const v=document.getElementById('regVideo'),c=document.getElementById('regCanvas');
-  c.width=v.videoWidth;c.height=v.videoHeight;
-  const ctx=c.getContext('2d');ctx.save();ctx.scale(-1,1);ctx.drawImage(v,-c.width,0);ctx.restore();
-  const data=c.toDataURL('image/jpeg',0.8);regPhotos.push(data);
-  const img=document.createElement('img');img.className='photo-thumb';img.src=data;
-  document.getElementById('photoThumbs').appendChild(img);
-  document.getElementById('capNum').textContent=regPhotos.length;
-  document.getElementById('capInfo').textContent=regPhotos.length+'/5 '+(regPhotos.length>=3?'✅ Ready':'— capture more for accuracy');
+  if(!v.videoWidth){showToast('Camera is not ready yet');return;}
+  _capBusy=true;
+  try{
+    c.width=v.videoWidth;c.height=v.videoHeight;
+    const ctx=c.getContext('2d');ctx.save();ctx.scale(-1,1);ctx.drawImage(v,-c.width,0);ctx.restore();
+    const data=c.toDataURL('image/jpeg',0.8);
+    // Check the face NOW, so a photo without a clear face is never added.
+    if(typeof faceapi!=='undefined'&&faceLoaded){
+      document.getElementById('capInfo').textContent='Checking the face...';
+      const desc=await findFaceDescriptor(c);
+      if(!desc){
+        document.getElementById('capInfo').textContent=regPhotos.length+'/5 — face not found in that photo';
+        showToast('No face found in this photo. Face the camera with light on your face, then capture again.',4000);
+        return;
+      }
+      _regDescCache.set(data,desc);
+    }
+    regPhotos.push(data);
+    const img=document.createElement('img');img.className='photo-thumb';img.src=data;
+    document.getElementById('photoThumbs').appendChild(img);
+    document.getElementById('capNum').textContent=regPhotos.length;
+    document.getElementById('capInfo').textContent=regPhotos.length+'/5 '+(regPhotos.length>=3?'✅ Ready':'— capture more for accuracy');
+  }finally{_capBusy=false;}
 }
 let _staffSaving=false;
 async function saveStaff(){
@@ -2992,12 +3132,11 @@ async function saveStaff(){
   try{
     const descs=[];
     for(const p of regPhotos){
-      const img=new Image();img.src=p;await new Promise(r=>{img.onload=r;});
-      const d=await faceapi.detectSingleFace(img,new faceapi.TinyFaceDetectorOptions({inputSize:320})).withFaceLandmarks().withFaceDescriptor();
-      // Round to 4 decimals — 62% smaller, and 884x within the 0.5 match threshold (verified safe)
-      if(d)descs.push(Array.from(d.descriptor).map(v=>Math.round(v*10000)/10000));
+      // Face data is already found at capture time; search again only if it is missing.
+      const d=_regDescCache.get(p)||await findFaceDescriptor(p);
+      if(d)descs.push(d);
     }
-    if(!descs.length){showToast('No face detected. Better lighting needed.');return;}
+    if(!descs.length){showToast('No face found in these photos. Tap "Change face photos", then capture again with light on the face.',5000);return;}
     const staff=getStaff();
     // Compress photo before storing (240x240 max, JPEG q=0.75) — prevents quota-exceeded
     const smallPhoto=await compressPhoto(regPhotos[0],240,0.75);
@@ -3703,6 +3842,7 @@ const MTX_OFFDAY_STATUSES=[
   {v:'Present',  l:'P', c:'#4A8C5C', bg:'rgba(74,140,92,0.16)'},
   {v:'Late',     l:'L', c:'#C47A20', bg:'rgba(196,122,32,0.18)'},
   {v:'Half Day', l:'H', c:'#B8955A', bg:'rgba(184,149,90,0.20)'},
+  {v:'Early Out',l:'E', c:'#8B6A35', bg:'rgba(139,106,53,0.16)'},
   {v:'Overtime', l:'O', c:'#3A6EA8', bg:'rgba(58,110,168,0.16)'}
 ];
 function mtxStyleFor(status){
@@ -3714,15 +3854,18 @@ function renderEditMatrix(){
   const from=document.getElementById('mtxFrom').value,to=document.getElementById('mtxTo').value;
   if(!from||!to){out.innerHTML='<div style="color:var(--red);font-size:12.5px">Please choose both dates.</div>';return;}
   if(from>to){out.innerHTML='<div style="color:var(--red);font-size:12.5px">"From" must be before "To".</div>';return;}
-  const staff=getStaff();
-  if(!staff.length){out.innerHTML='<div style="color:var(--text3);font-size:12.5px">No staff added yet.</div>';return;}
+  const allStaff=getStaff();
+  const fq=((document.getElementById('mtxFilter')||{}).value||'').trim().toLowerCase();
+  const staff=fq?allStaff.filter(x=>(x.name||'').toLowerCase().indexOf(fq)>=0):allStaff;
+  if(!allStaff.length){out.innerHTML='<div style="color:var(--text3);font-size:12.5px">No staff added yet.</div>';return;}
+  if(!staff.length){out.innerHTML='<div style="color:var(--text3);font-size:12.5px">No staff name matches "'+escHtml(fq)+'".</div>';return;}
   const dates=getDatesInRange(from,to);
   // Guard: too many dropdowns will make an older tablet crawl
   if(staff.length*dates.length>900){
     out.innerHTML='<div style="background:var(--orange-bg);color:var(--orange);padding:10px;border-radius:9px;font-size:12.5px">That range is too big to edit smoothly ('+staff.length+' staff × '+dates.length+' days). Please choose about '+Math.max(1,Math.floor(900/staff.length))+' days or fewer at a time.</div>';
     return;
   }
-  leg.innerHTML='<div class="mtx-legend">'+MTX_STATUSES.filter(x=>x.v).map(x=>'<span><i style="background:'+x.c+'"></i>'+x.l+' = '+x.v+'</span>').join('')+'<span><i style="background:var(--blush3)"></i>— = Week Off / Holiday</span><span><i class="mtx-dot" style="position:static;background:var(--brand-deep)"></i>= set by hand</span></div>';
+  leg.innerHTML='<div class="mtx-legend">'+MTX_STATUSES.filter(x=>x.v).map(x=>'<span><i style="background:'+x.c+'"></i>'+x.l+' = '+x.v+'</span>').join('')+'<span><i style="background:var(--blush3)"></i>— = Week Off / Holiday</span><span><i class="mtx-dot" style="position:static;background:var(--brand-deep)"></i>= set by hand</span><span style="opacity:.5">faded = outside joining/leaving dates, not counted in the report</span><span><b style="color:#C47A20">+L</b> = also counted as Late/Early/Overtime in the report</span></div>';
   const att=getAtt();
   const head='<tr><th class="mtx-name">Staff</th>'+dates.map(d=>{
     const dt=new Date(d+'T00:00:00');
@@ -3742,16 +3885,41 @@ function renderEditMatrix(){
         return '<option value="'+o.v+'"'+(o.v===cur?' selected':'')+'>'+lbl+'</option>';
       }).join('');
       const isManual=rec&&rec.manual===true;
-      const tip=escHtml(s.name)+' · '+d+(rec&&rec.inTime?'  IN '+rec.inTime+(rec.outTime?' · OUT '+rec.outTime:''):'')+(isManual?'  (set by hand)':'');
-      return '<td style="background:'+st.bg+';position:relative">'+(isManual?'<span class="mtx-dot" title="Set by hand"></span>':'')+
+      const inactive=!staffActiveOn(s,d,att);   // before joining date / after last day: the report ignores it
+      // Auto days can carry more than one flag (e.g. Late IN + Early OUT). One letter cannot show both,
+      // so the extra ones are shown as a small +L / +E / +O. The report counts them too.
+      let xf='';
+      if(!isOff&&rec&&rec.statusLocked!==true&&recIsAttended(rec)){
+        const fl=getDayFlags(rec,s),xa=[];
+        if(fl.isLate&&cur!=='Late')xa.push('L');
+        if(fl.isEarlyOut&&cur!=='Early Out')xa.push('E');
+        if(fl.isOvertime&&cur!=='Overtime')xa.push('O');
+        xf=xa.join('');
+      }
+      const tip=escHtml(s.name)+' · '+d+(rec&&rec.inTime?'  IN '+rec.inTime+(rec.outTime?' · OUT '+rec.outTime:''):'')+(isManual?'  (set by hand)':'')+(inactive?'  · NOT counted in the report (outside joining / leaving dates)':'')+(xf?'  · also counted: '+xf.split('').map(x=>({L:'Late',E:'Early Out',O:'Overtime'}[x])).join(', '):'');
+      return '<td style="background:'+st.bg+';position:relative'+(inactive?';opacity:.38':'')+'"'+(inactive?' data-inactive="1"':'')+'>'+(isManual?'<span class="mtx-dot" title="Set by hand"></span>':'')+(xf?'<span class="mtx-flag">+'+xf+'</span>':'')+
         '<span class="mtx-clock" title="Edit punch times" onclick="openTimeEdit(\''+s.id+'\',\''+d+'\')">⏱</span>'+
         '<span class="mtx-cancel" title="Cancel punch — clear photo, mark Absent" onclick="if(confirm(\'Remove this punch and mark Absent?\'))cancelPunch(\''+s.id+'\',\''+d+'\')">🚫</span>'+
         '<select class="mtx-sel" style="color:'+st.c+'" title="'+tip+'" onchange="mtxChange(this,\''+s.id+'\',\''+d+'\')">'+opts+'</select></td>';
     }).join('');
     return '<tr><td class="mtx-name" title="'+escHtml(s.name)+'">'+escHtml(s.name)+'</td>'+cells+'</tr>';
   }).join('');
-  out.innerHTML='<div class="mtx-wrap"><table class="mtx"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+
+  const fit=!!(document.getElementById('mtxFit')||{}).checked;
+  out.innerHTML='<div class="mtx-wrap'+(fit?' mtx-fit':'')+'"><table class="mtx"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div>'+
     '<div style="font-size:10.5px;color:var(--text3);margin-top:7px">Tip: pick a status from any cell — it saves at once. Tap ⏱ to edit punch times, or 🚫 to instantly cancel a wrong punch (clears photo, marks Absent).</div>';
+  // Hovering a cell lights up its date at the top and its staff name on the left
+  const tb=out.querySelector('.mtx');
+  if(tb){
+    const clear=()=>tb.querySelectorAll('th.mtx-hcol').forEach(x=>x.classList.remove('mtx-hcol'));
+    tb.addEventListener('mouseover',e=>{const td=e.target.closest&&e.target.closest('td');if(!td||td.classList.contains('mtx-name'))return;clear();const th=tb.tHead.rows[0].cells[td.cellIndex];if(th)th.classList.add('mtx-hcol');});
+    tb.addEventListener('mouseleave',clear);
+  }
+}
+// Move the days left / right. The staff name column and the date row stay frozen.
+function mtxScroll(dir){
+  const w=document.querySelector('#editMatrixOut .mtx-wrap');if(!w)return;
+  const th=w.querySelector('thead th:nth-child(2)');const cw=th?th.getBoundingClientRect().width:46;
+  w.scrollBy({left:dir*cw*7,behavior:'smooth'});
 }
 let _timeEditCtx=null;
 function cancelPunch(staffId,date){
@@ -5133,6 +5301,15 @@ function getDayFlags(rec,staff){
   const f={isLate:false,isOvertime:false,isEarlyOut:false,isHalfDay:false};
   if(!rec||!recIsAttended(rec))return f;
   const st=effStatus(rec);
+  // A status picked by hand in the Matrix is final. The report must count exactly what the
+  // Matrix shows, so punch times are NOT used to add Late / Early Out / Overtime on top of it.
+  if(rec.statusLocked===true){
+    if(st==='Late')f.isLate=true;
+    else if(st==='Overtime')f.isOvertime=true;
+    else if(st==='Early Out')f.isEarlyOut=true;
+    else if(st==='Half Day')f.isHalfDay=true;
+    return f;
+  }
   const settings=getSettings();
   const shiftIn=(staff&&staff.shiftIn)||'09:00',shiftOut=(staff&&staff.shiftOut)||'18:00';
   const manual=rec.manual===true;
