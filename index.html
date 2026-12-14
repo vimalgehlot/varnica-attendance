@@ -85,6 +85,7 @@ window.addEventListener("unhandledrejection",function(e){try{var ls=document.get
 // Load faceapi with fallback CDNs
 (function(){
   const cdns=[
+    './face-api.min.js',   // our own server first: no outside website is needed to start the app
     'https://unpkg.com/face-api.js@0.22.2/dist/face-api.min.js',
     'https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/face-api.js/0.22.2/face-api.min.js'
@@ -1741,7 +1742,8 @@ const GITHUB_PAGES_MODEL='https://vimalgehlot.github.io/varnica-attendance/model
 const RAW_GITHUB_MODEL='https://raw.githubusercontent.com/vimalgehlot/varnica-attendance/main/models';
 const MODEL=GITHUB_PAGES_MODEL;
     // Try primary URL first, then fallback
-    const urls=[GITHUB_PAGES_MODEL, RAW_GITHUB_MODEL];
+    // Our own server first (fast, no outside website), then the old places as backup
+    const urls=[location.origin+'/models', GITHUB_PAGES_MODEL, RAW_GITHUB_MODEL];
     let loaded=false;
     for(const url of urls){
       try{
