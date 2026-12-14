@@ -1,7 +1,7 @@
 // ============================================================
 // VARNICA JEWELS — Service Worker v3.0 (iOS Safe)
 // ============================================================
-const CACHE_NAME = 'varnica-v80';
+const CACHE_NAME = 'varnica-v81';
 
 // Only cache the app shell — NOT models or API calls
 const CACHE_FILES = ['./', './index.html', './manifest.json'];
