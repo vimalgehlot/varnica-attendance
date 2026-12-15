@@ -3064,10 +3064,23 @@ const _regDescCache=new Map();   // photo -> face data, so Save Staff does not s
 async function findFaceDescriptor(src){
   const img=(src instanceof HTMLCanvasElement)?src:await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});
   if(!img)return null;
-  const tries=[[320,0.5],[416,0.4],[512,0.3],[608,0.25]];
-  for(const [size,score] of tries){
+  const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+  if(!w||!h)return null;
+  // The small face finder misses a face that fills most of the picture (a close selfie).
+  // So after the normal tries, the same photo is placed in the middle of a bigger grey
+  // canvas, which makes the face look smaller to the finder.
+  const padded=(k)=>{
+    const sc=Math.min(1,1100/Math.max(w*k,h*k));
+    const c=document.createElement('canvas');c.width=Math.round(w*k*sc);c.height=Math.round(h*k*sc);
+    const x=c.getContext('2d');x.fillStyle='#808080';x.fillRect(0,0,c.width,c.height);
+    x.drawImage(img,(c.width-w*sc)/2,(c.height-h*sc)/2,w*sc,h*sc);return c;
+  };
+  // First the SAME settings the punch scan already uses successfully on these phones (224 and 128),
+  // then the bigger and padded tries.
+  const tries=[[img,224,0.4],[img,128,0.4],[img,320,0.5],[padded(1.6),320,0.4],[padded(2.2),320,0.4],[img,416,0.4],[padded(2.2),416,0.3],[padded(3),416,0.3],[img,512,0.3],[img,608,0.25]];
+  for(const [im,size,score] of tries){
     try{
-      const d=await faceapi.detectSingleFace(img,new faceapi.TinyFaceDetectorOptions({inputSize:size,scoreThreshold:score})).withFaceLandmarks().withFaceDescriptor();
+      const d=await faceapi.detectSingleFace(im,new faceapi.TinyFaceDetectorOptions({inputSize:size,scoreThreshold:score})).withFaceLandmarks().withFaceDescriptor();
       if(d)return Array.from(d.descriptor).map(v=>Math.round(v*10000)/10000);
     }catch(e){}
   }
@@ -3091,7 +3104,7 @@ async function capturePhoto(){
       const desc=await findFaceDescriptor(c);
       if(!desc){
         document.getElementById('capInfo').textContent=regPhotos.length+'/5 — face not found in that photo';
-        showToast('No face found in this photo. Face the camera with light on your face, then capture again.',4000);
+        showToast('No face found. Hold the phone a little farther (about arm\'s length), face the camera with light on your face, then capture again.',5000);
         return;
       }
       _regDescCache.set(data,desc);
